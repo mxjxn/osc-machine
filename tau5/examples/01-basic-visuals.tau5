@@ -1,0 +1,126 @@
+# Tau5 Example: Basic Visual Synchronization
+#
+# This example demonstrates basic OSC output from tau5 to drive visuals
+#
+# Requirements:
+#   - Tau5 running
+#   - OSC Machine bridge running (cd hydra/bridge && npm start)
+#   - External Hydra instance loaded with osc-machine.js
+#
+# Note: Syntax is conceptual - actual tau5 syntax may differ when released
+
+# Configure OSC output to OSC Machine bridge
+use_osc "localhost", 57121
+
+# Basic live loop with visual sync
+live_loop :melody do
+  # Play notes
+  notes = scale(:e3, :minor_pentatonic)
+  note = notes.tick
+
+  play note, release: 0.5, amp: 0.7
+
+  # Send to visuals
+  osc "/melody/note", note
+  osc "/melody/index", look  # Current tick index
+  osc "/melody/scale", notes.length
+
+  sleep 0.25
+end
+
+# Bass pattern with triggers
+live_loop :bass do
+  use_synth :fm
+
+  notes = [:e2, :e2, :g2, :d2]
+  note = notes.tick
+
+  play note, release: 1, amp: 0.8
+
+  # Send bass trigger for visual "hits"
+  osc "/bass/trigger", 1
+  osc "/bass/note", note
+
+  sleep 1
+end
+
+# Drums with individual triggers
+live_loop :drums do
+  sample :bd_haus
+  osc "/drums/kick", 1
+  sleep 1
+end
+
+live_loop :hats do
+  sample :drum_cymbal_closed
+  osc "/drums/hat", 1
+  sleep 0.25
+end
+
+# Visual parameter control
+live_loop :visual_params do
+  # Send continuously varying parameters
+  t = Time.now
+
+  osc "/visuals/hue", Math.sin(t * 0.5) * 0.5 + 0.5
+  osc "/visuals/saturation", Math.cos(t * 0.3) * 0.5 + 0.5
+  osc "/visuals/brightness", Math.sin(t * 0.7) * 0.3 + 0.7
+
+  # Send color as RGB
+  r = Math.sin(t * 2) * 0.5 + 0.5
+  g = Math.cos(t * 3) * 0.5 + 0.5
+  b = Math.sin(t * 5) * 0.5 + 0.5
+
+  osc "/color", r, g, b
+
+  sleep 0.033  # ~30 FPS
+end
+
+# Section markers for visual transitions
+define :section do |name|
+  puts "Section: #{name}"
+  osc "/section/change", name
+  osc "/section/trigger", 1
+end
+
+# Song structure
+comment do
+  section :intro
+  sleep 8
+
+  section :verse
+  sleep 16
+
+  section :chorus
+  sleep 16
+
+  section :outro
+  sleep 8
+end
+
+# Corresponding Hydra code (paste into Hydra):
+#
+# osc = new OSCMachine()
+# osc.connect()
+#
+# // Basic reactive visual
+# shape(() => Math.floor(osc.get('/melody/index', 0, 0) % 4 + 3))
+#   .repeat(
+#     () => Math.floor(osc.get('/melody/scale', 0, 5) / 2),
+#     () => Math.floor(osc.get('/melody/scale', 0, 5) / 2)
+#   )
+#   .color(
+#     () => osc.get('/color', 0, 1),
+#     () => osc.get('/color', 1, 0.5),
+#     () => osc.get('/color', 2, 0.8)
+#   )
+#   .out()
+#
+# // Add kick flash
+# let kickFlash = 0
+# osc.on('/drums/kick', () => { kickFlash = 1.0 })
+# setInterval(() => { kickFlash *= 0.9 }, 30)
+#
+# src(o0)
+#   .blend(solid(1, 1, 1), () => kickFlash * 0.3)
+#   .out()
