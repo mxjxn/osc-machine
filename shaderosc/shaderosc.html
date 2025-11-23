@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ShaderOSC - GLSL Shaders with OSC Input</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Monaco', 'Menlo', 'Courier New', monospace;
+      background: #1a1a1a;
+      color: #00ff00;
+      overflow: hidden;
+      display: flex;
+      height: 100vh;
+    }
+
+    .sidebar {
+      width: 400px;
+      background: #0a0a0a;
+      border-right: 2px solid #00ff00;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .header {
+      padding: 20px;
+      background: #000;
+      border-bottom: 2px solid #00ff00;
+    }
+
+    h1 {
+      font-size: 24px;
+      margin-bottom: 5px;
+      text-shadow: 0 0 10px #00ff00;
+    }
+
+    .subtitle {
+      font-size: 12px;
+      color: #00ff00;
+      opacity: 0.7;
+    }
+
+    .editor-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 10px;
+      overflow: auto;
+    }
+
+    textarea {
+      flex: 1;
+      background: #000;
+      color: #00ff00;
+      border: 1px solid #00ff00;
+      padding: 10px;
+      font-family: inherit;
+      font-size: 12px;
+      resize: none;
+      line-height: 1.5;
+    }
+
+    .controls {
+      padding: 15px;
+      background: #0a0a0a;
+      border-top: 1px solid #00ff00;
+    }
+
+    button {
+      background: #00ff00;
+      color: #000;
+      border: none;
+      padding: 10px 20px;
+      margin: 5px;
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: bold;
+      font-size: 12px;
+    }
+
+    button:hover {
+      background: #00ff00;
+      box-shadow: 0 0 10px #00ff00;
+    }
+
+    button:active {
+      transform: scale(0.95);
+    }
+
+    .osc-panel {
+      padding: 15px;
+      max-height: 300px;
+      overflow-y: auto;
+      border-top: 1px solid #00ff00;
+      background: #000;
+    }
+
+    .osc-panel h3 {
+      margin-bottom: 10px;
+      font-size: 14px;
+    }
+
+    .osc-value {
+      display: flex;
+      justify-content: space-between;
+      padding: 5px;
+      margin: 3px 0;
+      background: #0a0a0a;
+      border: 1px solid #003300;
+      font-size: 11px;
+    }
+
+    .osc-path {
+      color: #00ffff;
+    }
+
+    .osc-number {
+      color: #ffff00;
+    }
+
+    .canvas-container {
+      flex: 1;
+      position: relative;
+      background: #000;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .fps {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(0, 0, 0, 0.7);
+      padding: 5px 10px;
+      font-size: 12px;
+      border: 1px solid #00ff00;
+    }
+
+    .error {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      right: 10px;
+      background: rgba(255, 0, 0, 0.9);
+      color: #fff;
+      padding: 10px;
+      font-size: 12px;
+      border: 2px solid #ff0000;
+      display: none;
+    }
+
+    .error.show {
+      display: block;
+    }
+
+    select {
+      background: #000;
+      color: #00ff00;
+      border: 1px solid #00ff00;
+      padding: 5px;
+      font-family: inherit;
+      margin: 5px;
+    }
+
+    .status {
+      padding: 10px;
+      font-size: 11px;
+      border-top: 1px solid #00ff00;
+      background: #000;
+    }
+
+    .status.connected {
+      color: #00ff00;
+    }
+
+    .status.disconnected {
+      color: #ff0000;
+    }
+  </style>
+</head>
+<body>
+  <div class="sidebar">
+    <div class="header">
+      <h1>ShaderOSC</h1>
+      <div class="subtitle">GLSL Shaders + OSC Input</div>
+    </div>
+
+    <div class="editor-container">
+      <label style="margin-bottom: 5px; font-size: 12px;">Fragment Shader:</label>
+      <textarea id="shader-code" spellcheck="false"></textarea>
+    </div>
+
+    <div class="controls">
+      <button onclick="compileShader()">▶ Compile & Run</button>
+      <button onclick="resetShader()">↻ Reset</button>
+      <br>
+      <label style="font-size: 11px;">Examples:</label>
+      <select onchange="loadExample(this.value)">
+        <option value="">Select example...</option>
+        <option value="basic">Basic Color</option>
+        <option value="osc-simple">OSC Simple</option>
+        <option value="osc-color">OSC Color</option>
+        <option value="raymarching">Raymarching + OSC</option>
+        <option value="kaleidoscope">Kaleidoscope</option>
+      </select>
+    </div>
+
+    <div class="osc-panel">
+      <h3>OSC Values:</h3>
+      <div id="osc-values"></div>
+    </div>
+
+    <div class="status disconnected" id="status">
+      OSC Bridge: Disconnected
+    </div>
+  </div>
+
+  <div class="canvas-container">
+    <canvas id="gl-canvas"></canvas>
+    <div class="fps" id="fps">FPS: 0</div>
+    <div class="error" id="error"></div>
+  </div>
+
+  <script>
+    // ========================================================================
+    // WebGL Setup
+    // ========================================================================
+
+    const canvas = document.getElementById('gl-canvas');
+    const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
+
+    if (!gl) {
+      alert('WebGL not supported');
+    }
+
+    let program = null;
+    let startTime = performance.now();
+    let frameCount = 0;
+    let lastFPSUpdate = 0;
+
+    // OSC values storage
+    const oscValues = {};
+
+    // Resize canvas to fill container
+    function resizeCanvas() {
+      const container = canvas.parentElement;
+      canvas.width = container.clientWidth;
+      canvas.height = container.clientHeight;
+      if (gl) {
+        gl.viewport(0, 0, canvas.width, canvas.height);
+      }
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // ========================================================================
+    // Shader Compilation
+    // ========================================================================
+
+    function createShader(type, source) {
+      const shader = gl.createShader(type);
+      gl.shaderSource(shader, source);
+      gl.compileShader(shader);
+
+      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+        const error = gl.getShaderInfoLog(shader);
+        gl.deleteShader(shader);
+        throw new Error(error);
+      }
+
+      return shader;
+    }
+
+    function compileShader() {
+      const fragmentSource = document.getElementById('shader-code').value;
+
+      // Vertex shader (simple passthrough)
+      const vertexSource = `
+        attribute vec2 position;
+        void main() {
+          gl_Position = vec4(position, 0.0, 1.0);
+        }
+      `;
+
+      try {
+        const vertexShader = createShader(gl.VERTEX_SHADER, vertexSource);
+        const fragmentShader = createShader(gl.FRAGMENT_SHADER, fragmentSource);
+
+        // Create program
+        const newProgram = gl.createProgram();
+        gl.attachShader(newProgram, vertexShader);
+        gl.attachShader(newProgram, fragmentShader);
+        gl.linkProgram(newProgram);
+
+        if (!gl.getProgramParameter(newProgram, gl.LINK_STATUS)) {
+          throw new Error(gl.getProgramInfoLog(newProgram));
+        }
+
+        // Success! Replace old program
+        if (program) {
+          gl.deleteProgram(program);
+        }
+        program = newProgram;
+
+        // Setup geometry
+        const positions = new Float32Array([
+          -1, -1,
+           1, -1,
+          -1,  1,
+           1,  1,
+        ]);
+
+        const buffer = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        gl.bufferData(gl.ARRAY_BUFFER, positions, gl.STATIC_DRAW);
+
+        const positionLocation = gl.getAttribLocation(program, 'position');
+        gl.enableVertexAttribArray(positionLocation);
+        gl.vertexAttribPointer(positionLocation, 2, gl.FLOAT, false, 0, 0);
+
+        hideError();
+        console.log('Shader compiled successfully!');
+
+      } catch (error) {
+        showError(error.message);
+        console.error('Shader compilation error:', error);
+      }
+    }
+
+    // ========================================================================
+    // Rendering
+    // ========================================================================
+
+    function render() {
+      if (!program) {
+        requestAnimationFrame(render);
+        return;
+      }
+
+      const time = (performance.now() - startTime) / 1000.0;
+
+      gl.useProgram(program);
+
+      // Standard uniforms
+      const resolutionLocation = gl.getUniformLocation(program, 'iResolution');
+      const timeLocation = gl.getUniformLocation(program, 'iTime');
+
+      if (resolutionLocation) {
+        gl.uniform2f(resolutionLocation, canvas.width, canvas.height);
+      }
+
+      if (timeLocation) {
+        gl.uniform1f(timeLocation, time);
+      }
+
+      // OSC uniforms
+      for (const path in oscValues) {
+        const cleanPath = path.replace(/\//g, '_');
+        const location = gl.getUniformLocation(program, 'osc' + cleanPath);
+        if (location) {
+          const values = oscValues[path];
+          if (values.length === 1) {
+            gl.uniform1f(location, values[0]);
+          } else if (values.length === 2) {
+            gl.uniform2f(location, values[0], values[1]);
+          } else if (values.length === 3) {
+            gl.uniform3f(location, values[0], values[1], values[2]);
+          } else if (values.length === 4) {
+            gl.uniform4f(location, values[0], values[1], values[2], values[3]);
+          }
+        }
+      }
+
+      // Draw
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+      // FPS counter
+      frameCount++;
+      if (time - lastFPSUpdate > 1.0) {
+        document.getElementById('fps').textContent = `FPS: ${frameCount}`;
+        frameCount = 0;
+        lastFPSUpdate = time;
+      }
+
+      requestAnimationFrame(render);
+    }
+
+    // ========================================================================
+    // OSC Integration
+    // ========================================================================
+
+    let ws = null;
+
+    function connectOSC() {
+      try {
+        ws = new WebSocket('ws://localhost:8080');
+
+        ws.onopen = () => {
+          document.getElementById('status').textContent = 'OSC Bridge: Connected ✓';
+          document.getElementById('status').className = 'status connected';
+        };
+
+        ws.onmessage = (event) => {
+          try {
+            const data = JSON.parse(event.data);
+            if (data.type === 'osc') {
+              oscValues[data.path] = data.args;
+              updateOSCDisplay();
+            } else if (data.type === 'state') {
+              Object.assign(oscValues, data.values);
+              updateOSCDisplay();
+            }
+          } catch (e) {
+            console.error('Parse error:', e);
+          }
+        };
+
+        ws.onclose = () => {
+          document.getElementById('status').textContent = 'OSC Bridge: Disconnected ✗';
+          document.getElementById('status').className = 'status disconnected';
+          setTimeout(connectOSC, 2000);
+        };
+
+      } catch (e) {
+        console.log('Could not connect to OSC bridge');
+      }
+    }
+
+    function updateOSCDisplay() {
+      const container = document.getElementById('osc-values');
+      container.innerHTML = '';
+
+      for (const path in oscValues) {
+        const div = document.createElement('div');
+        div.className = 'osc-value';
+
+        const pathSpan = document.createElement('span');
+        pathSpan.className = 'osc-path';
+        pathSpan.textContent = path;
+
+        const valueSpan = document.createElement('span');
+        valueSpan.className = 'osc-number';
+        valueSpan.textContent = oscValues[path].map(v => v.toFixed(3)).join(', ');
+
+        div.appendChild(pathSpan);
+        div.appendChild(valueSpan);
+        container.appendChild(div);
+      }
+    }
+
+    // ========================================================================
+    // Error Display
+    // ========================================================================
+
+    function showError(message) {
+      const errorDiv = document.getElementById('error');
+      errorDiv.textContent = 'Shader Error: ' + message;
+      errorDiv.classList.add('show');
+    }
+
+    function hideError() {
+      document.getElementById('error').classList.remove('show');
+    }
+
+    // ========================================================================
+    // Example Shaders
+    // ========================================================================
+
+    const examples = {
+      basic: `precision mediump float;
+uniform vec2 iResolution;
+uniform float iTime;
+
+void main() {
+  vec2 uv = gl_FragCoord.xy / iResolution.xy;
+  vec3 col = 0.5 + 0.5 * cos(iTime + uv.xyx + vec3(0, 2, 4));
+  gl_FragColor = vec4(col, 1.0);
+}`,
+
+      'osc-simple': `precision mediump float;
+uniform vec2 iResolution;
+uniform float iTime;
+
+// OSC input from /note
+uniform float osc_note;  // Maps /note to osc_note
+
+void main() {
+  vec2 uv = gl_FragCoord.xy / iResolution.xy;
+
+  // Use OSC value (defaults to 0 if not received)
+  float freq = osc_note / 60.0;  // Normalize MIDI note
+
+  vec3 col = 0.5 + 0.5 * cos(iTime * freq + uv.xyx + vec3(0, 2, 4));
+  gl_FragColor = vec4(col, 1.0);
+}`,
+
+      'osc-color': `precision mediump float;
+uniform vec2 iResolution;
+
+// OSC inputs for color
+uniform vec3 osc_color;  // Maps /color [r,g,b]
+
+void main() {
+  vec2 uv = gl_FragCoord.xy / iResolution.xy;
+
+  // Create gradient using OSC color
+  vec3 col = mix(osc_color, vec3(1.0), uv.x);
+
+  gl_FragColor = vec4(col, 1.0);
+}`,
+
+      raymarching: `precision mediump float;
+uniform vec2 iResolution;
+uniform float iTime;
+
+// OSC inputs
+uniform float osc_lfo1;
+uniform float osc_lfo2;
+
+float sdSphere(vec3 p, float r) {
+  return length(p) - r;
+}
+
+float map(vec3 p) {
+  // Animated sphere using OSC
+  vec3 q = p;
+  q.x += sin(iTime + osc_lfo1 * 3.14) * 0.5;
+  q.y += cos(iTime * 0.7 + osc_lfo2 * 3.14) * 0.5;
+
+  float d = sdSphere(q, 0.5 + osc_lfo1 * 0.3);
+  return d;
+}
+
+void main() {
+  vec2 uv = (gl_FragCoord.xy - 0.5 * iResolution.xy) / iResolution.y;
+
+  vec3 ro = vec3(0, 0, 3);
+  vec3 rd = normalize(vec3(uv, -1));
+
+  float t = 0.0;
+  for (int i = 0; i < 80; i++) {
+    vec3 p = ro + rd * t;
+    float d = map(p);
+    if (d < 0.001) break;
+    t += d;
+  }
+
+  vec3 col = vec3(t * 0.1);
+  col = mix(col, vec3(1, 0.5, 0.8), 1.0 - smoothstep(0.0, 0.5, t));
+
+  gl_FragColor = vec4(col, 1.0);
+}`,
+
+      kaleidoscope: `precision mediump float;
+uniform vec2 iResolution;
+uniform float iTime;
+uniform float osc_note;
+
+void main() {
+  vec2 uv = gl_FragCoord.xy / iResolution.xy - 0.5;
+  float a = atan(uv.y, uv.x);
+  float r = length(uv);
+
+  // Kaleidoscope segments from MIDI note
+  float segments = floor(osc_note / 12.0) + 1.0;
+  a = mod(a, 6.28318 / segments);
+
+  uv = vec2(cos(a), sin(a)) * r;
+
+  vec3 col = 0.5 + 0.5 * cos(iTime + uv.xyx * 10.0 + vec3(0, 2, 4));
+  gl_FragColor = vec4(col, 1.0);
+}`
+    };
+
+    function loadExample(name) {
+      if (examples[name]) {
+        document.getElementById('shader-code').value = examples[name];
+        compileShader();
+      }
+    }
+
+    function resetShader() {
+      loadExample('basic');
+    }
+
+    // ========================================================================
+    // Initialize
+    // ========================================================================
+
+    // Load default shader
+    loadExample('osc-simple');
+
+    // Start rendering
+    render();
+
+    // Connect to OSC bridge
+    connectOSC();
+
+    console.log('ShaderOSC initialized!');
+    console.log('OSC path /note maps to uniform float osc_note');
+    console.log('OSC path /color maps to uniform vec3 osc_color');
+    console.log('Replace / with _ in path name for uniform');
+  </script>
+</body>
+</html>
