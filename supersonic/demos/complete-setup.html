@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SuperSonic + Hydra + OSC Machine - Complete Setup</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: 'Courier New', monospace;
+      background: #111;
+      color: #0f0;
+    }
+
+    h1 {
+      text-align: center;
+      color: #0ff;
+      text-shadow: 0 0 10px #0ff;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .section {
+      background: #222;
+      border: 2px solid #0f0;
+      padding: 20px;
+      margin: 20px 0;
+      border-radius: 8px;
+    }
+
+    .section h2 {
+      margin-top: 0;
+      color: #ff0;
+    }
+
+    button {
+      background: #0f0;
+      color: #111;
+      border: none;
+      padding: 10px 20px;
+      margin: 5px;
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: bold;
+      border-radius: 4px;
+    }
+
+    button:hover {
+      background: #0ff;
+    }
+
+    button:disabled {
+      background: #555;
+      color: #888;
+      cursor: not-allowed;
+    }
+
+    #hydra-canvas {
+      width: 100%;
+      height: 400px;
+      border: 2px solid #f0f;
+      display: block;
+      margin: 10px 0;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+    }
+
+    .status {
+      padding: 10px;
+      margin: 10px 0;
+      border-radius: 4px;
+    }
+
+    .status.ready {
+      background: #0f0;
+      color: #111;
+    }
+
+    .status.waiting {
+      background: #ff0;
+      color: #111;
+    }
+
+    .status.error {
+      background: #f00;
+      color: #fff;
+    }
+
+    .log {
+      background: #000;
+      padding: 10px;
+      margin: 10px 0;
+      height: 150px;
+      overflow-y: auto;
+      font-size: 12px;
+      border: 1px solid #0f0;
+    }
+
+    .log-entry {
+      margin: 2px 0;
+    }
+
+    .log-entry.osc {
+      color: #0ff;
+    }
+
+    .log-entry.audio {
+      color: #ff0;
+    }
+
+    .log-entry.visual {
+      color: #f0f;
+    }
+
+    code {
+      background: #333;
+      padding: 2px 6px;
+      border-radius: 3px;
+      color: #0ff;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🎵 SuperSonic + Hydra + OSC Machine 🎨</h1>
+    <p style="text-align: center;">Browser-based audiovisual live coding - no installation required!</p>
+
+    <!-- Status Section -->
+    <div class="section">
+      <h2>System Status</h2>
+      <div id="status-display"></div>
+    </div>
+
+    <!-- Setup Section -->
+    <div class="section">
+      <h2>1. Setup</h2>
+      <p>Initialize the audio and visual engines:</p>
+      <button id="init-button" onclick="initialize()">🚀 Initialize System</button>
+      <p><small>Note: SuperSonic integration is conceptual. Replace with actual SuperSonic library when available.</small></p>
+    </div>
+
+    <!-- Audio Section -->
+    <div class="section">
+      <h2>2. Audio (SuperSonic)</h2>
+      <p>Play notes and patterns:</p>
+      <div class="controls">
+        <button onclick="playNote(60)">C (60)</button>
+        <button onclick="playNote(64)">E (64)</button>
+        <button onclick="playNote(67)">G (67)</button>
+        <button onclick="playNote(72)">C (72)</button>
+      </div>
+      <br>
+      <button onclick="startPattern()">▶️ Start Pattern</button>
+      <button onclick="stopPattern()">⏹️ Stop Pattern</button>
+    </div>
+
+    <!-- Visual Section -->
+    <div class="section">
+      <h2>3. Visuals (Hydra)</h2>
+      <p>Visual output (reactive to audio):</p>
+      <canvas id="hydra-canvas"></canvas>
+      <div class="controls">
+        <button onclick="setVisual(1)">Visual 1: Oscillator</button>
+        <button onclick="setVisual(2)">Visual 2: Kaleidoscope</button>
+        <button onclick="setVisual(3)">Visual 3: Feedback</button>
+        <button onclick="setVisual(4)">Visual 4: Reactive</button>
+      </div>
+    </div>
+
+    <!-- OSC Log -->
+    <div class="section">
+      <h2>4. OSC Messages</h2>
+      <p>Live OSC message log:</p>
+      <div id="osc-log" class="log"></div>
+      <button onclick="clearLog()">Clear Log</button>
+    </div>
+
+    <!-- Integration Options -->
+    <div class="section">
+      <h2>5. Integration Mode</h2>
+      <p>Choose how to connect audio and visuals:</p>
+      <label>
+        <input type="radio" name="mode" value="direct" checked>
+        <strong>Direct (In-Browser)</strong> - Lowest latency, all in one page
+      </label>
+      <br>
+      <label>
+        <input type="radio" name="mode" value="bridge">
+        <strong>OSC Bridge</strong> - For multiple clients or recording
+      </label>
+      <p><small>Bridge URL: <code>ws://localhost:8080</code></small></p>
+    </div>
+  </div>
+
+  <script>
+    // ========================================================================
+    // OSC Machine Integration (Conceptual)
+    // ========================================================================
+
+    class OSCRouter {
+      constructor() {
+        this.values = {};
+        this.listeners = {};
+        this.mode = 'direct';
+        this.bridge = null;
+      }
+
+      setMode(mode) {
+        this.mode = mode;
+        if (mode === 'bridge') {
+          this.connectBridge();
+        }
+      }
+
+      connectBridge() {
+        try {
+          this.bridge = new WebSocket('ws://localhost:8080');
+          this.bridge.onopen = () => {
+            log('Connected to OSC Machine bridge', 'osc');
+          };
+          this.bridge.onerror = () => {
+            log('Bridge connection failed (is it running?)', 'osc');
+          };
+        } catch (e) {
+          log('Could not connect to bridge: ' + e.message, 'osc');
+        }
+      }
+
+      send(path, ...args) {
+        // Store locally
+        this.values[path] = args;
+
+        // Call listeners
+        if (this.listeners[path]) {
+          this.listeners[path].forEach(cb => cb(args));
+        }
+
+        // Send via bridge if connected
+        if (this.mode === 'bridge' && this.bridge && this.bridge.readyState === WebSocket.OPEN) {
+          this.bridge.send(JSON.stringify({
+            type: 'osc',
+            path: path,
+            args: args
+          }));
+        }
+
+        // Log
+        log(`OSC: ${path} [${args.join(', ')}]`, 'osc');
+      }
+
+      get(path, index = 0, defaultVal = 0) {
+        return this.values[path]?.[index] ?? defaultVal;
+      }
+
+      on(path, callback) {
+        if (!this.listeners[path]) {
+          this.listeners[path] = [];
+        }
+        this.listeners[path].push(callback);
+      }
+    }
+
+    const osc = new OSCRouter();
+
+    // ========================================================================
+    // SuperSonic Integration (Conceptual - replace with real library)
+    // ========================================================================
+
+    class SuperSonicStub {
+      constructor() {
+        this.audioContext = null;
+        this.ready = false;
+      }
+
+      async init() {
+        try {
+          this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+          this.ready = true;
+          log('Audio engine initialized', 'audio');
+          return true;
+        } catch (e) {
+          log('Audio init failed: ' + e.message, 'audio');
+          return false;
+        }
+      }
+
+      playNote(note, velocity = 0.8, duration = 0.5) {
+        if (!this.ready) {
+          log('Audio not initialized', 'audio');
+          return;
+        }
+
+        const freq = 440 * Math.pow(2, (note - 69) / 12);
+        const now = this.audioContext.currentTime;
+
+        // Simple sine wave synth
+        const osc = this.audioContext.createOscillator();
+        const gain = this.audioContext.createGain();
+
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(velocity * 0.3, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + duration);
+
+        osc.connect(gain);
+        gain.connect(this.audioContext.destination);
+
+        osc.start(now);
+        osc.stop(now + duration);
+
+        log(`♪ Note: ${note} (${freq.toFixed(1)}Hz)`, 'audio');
+      }
+    }
+
+    const sonic = new SuperSonicStub();
+
+    // ========================================================================
+    // Hydra Integration (Simplified)
+    // ========================================================================
+
+    class HydraStub {
+      constructor(canvasId) {
+        this.canvas = document.getElementById(canvasId);
+        this.ctx = this.canvas.getContext('2d');
+        this.currentVisual = 1;
+        this.animationId = null;
+        this.time = 0;
+
+        // Resize canvas
+        this.canvas.width = this.canvas.offsetWidth;
+        this.canvas.height = this.canvas.offsetHeight;
+      }
+
+      start() {
+        this.animate();
+        log('Visual engine started', 'visual');
+      }
+
+      animate() {
+        this.time += 0.016;
+
+        const w = this.canvas.width;
+        const h = this.canvas.height;
+
+        // Get OSC values
+        const note = osc.get('/note', 0, 60);
+        const velocity = osc.get('/velocity', 0, 0.5);
+        const lfo = osc.get('/lfo', 0, 0);
+
+        // Clear
+        this.ctx.fillStyle = `rgba(0, 0, 0, 0.1)`;
+        this.ctx.fillRect(0, 0, w, h);
+
+        // Draw based on current visual
+        switch (this.currentVisual) {
+          case 1: this.drawOscillator(note, velocity); break;
+          case 2: this.drawKaleidoscope(note, velocity); break;
+          case 3: this.drawFeedback(note, velocity, lfo); break;
+          case 4: this.drawReactive(note, velocity); break;
+        }
+
+        this.animationId = requestAnimationFrame(() => this.animate());
+      }
+
+      drawOscillator(note, velocity) {
+        const w = this.canvas.width;
+        const h = this.canvas.height;
+
+        for (let x = 0; x < w; x += 2) {
+          const t = x / w * Math.PI * 4 + this.time;
+          const y = h / 2 + Math.sin(t * (note / 60)) * h / 4 * velocity;
+
+          this.ctx.fillStyle = `hsl(${note * 3}, 80%, 60%)`;
+          this.ctx.fillRect(x, y - 2, 2, 4);
+        }
+      }
+
+      drawKaleidoscope(note, velocity) {
+        const w = this.canvas.width;
+        const h = this.canvas.height;
+        const cx = w / 2;
+        const cy = h / 2;
+
+        const segments = Math.floor(note / 12);
+        const radius = velocity * 200;
+
+        for (let i = 0; i < segments; i++) {
+          const angle = (i / segments) * Math.PI * 2 + this.time;
+          const x = cx + Math.cos(angle) * radius;
+          const y = cy + Math.sin(angle) * radius;
+
+          this.ctx.fillStyle = `hsl(${i * 360 / segments}, 80%, 60%)`;
+          this.ctx.beginPath();
+          this.ctx.arc(x, y, 20, 0, Math.PI * 2);
+          this.ctx.fill();
+        }
+      }
+
+      drawFeedback(note, velocity, lfo) {
+        // Feedback effect (already drawn by fade in animate)
+        const w = this.canvas.width;
+        const h = this.canvas.height;
+        const cx = w / 2;
+        const cy = h / 2;
+
+        const x = cx + Math.sin(this.time + note / 10) * w / 3;
+        const y = cy + Math.cos(this.time * 1.3 + velocity) * h / 3;
+
+        this.ctx.fillStyle = `hsl(${this.time * 50}, 80%, 60%)`;
+        this.ctx.beginPath();
+        this.ctx.arc(x, y, 30, 0, Math.PI * 2);
+        this.ctx.fill();
+      }
+
+      drawReactive(note, velocity) {
+        const w = this.canvas.width;
+        const h = this.canvas.height;
+
+        const size = velocity * 300;
+        const hue = note * 3;
+
+        this.ctx.fillStyle = `hsla(${hue}, 80%, 60%, ${velocity})`;
+        this.ctx.fillRect(w / 2 - size / 2, h / 2 - size / 2, size, size);
+      }
+
+      setVisual(num) {
+        this.currentVisual = num;
+        log(`Visual mode: ${num}`, 'visual');
+      }
+    }
+
+    const hydra = new HydraStub('hydra-canvas');
+
+    // ========================================================================
+    // App Logic
+    // ========================================================================
+
+    let patternInterval = null;
+    let patternStep = 0;
+    const pattern = [60, 64, 67, 72];
+
+    async function initialize() {
+      updateStatus('Initializing...', 'waiting');
+
+      const audioOk = await sonic.init();
+      if (!audioOk) {
+        updateStatus('Audio initialization failed', 'error');
+        return;
+      }
+
+      hydra.start();
+
+      // Set integration mode
+      const mode = document.querySelector('input[name="mode"]:checked').value;
+      osc.setMode(mode);
+
+      // Start LFO
+      startLFO();
+
+      updateStatus('System Ready!', 'ready');
+
+      log('=== System Initialized ===', 'audio');
+      log('Click notes to play', 'audio');
+      log('OSC messages will appear below', 'osc');
+    }
+
+    function playNote(note, velocity = 0.8) {
+      sonic.playNote(note, velocity, 0.5);
+
+      // Send OSC
+      osc.send('/note', note);
+      osc.send('/velocity', velocity);
+      osc.send('/color', Math.random(), Math.random(), Math.random());
+    }
+
+    function startPattern() {
+      if (patternInterval) return;
+
+      patternInterval = setInterval(() => {
+        const note = pattern[patternStep % pattern.length];
+        playNote(note, 0.7);
+        patternStep++;
+      }, 250);
+
+      log('Pattern started', 'audio');
+    }
+
+    function stopPattern() {
+      if (patternInterval) {
+        clearInterval(patternInterval);
+        patternInterval = null;
+        patternStep = 0;
+        log('Pattern stopped', 'audio');
+      }
+    }
+
+    function setVisual(num) {
+      hydra.setVisual(num);
+    }
+
+    function startLFO() {
+      setInterval(() => {
+        const t = performance.now() / 1000;
+        const lfo = Math.sin(t * 2) * 0.5 + 0.5;
+        osc.send('/lfo', lfo);
+      }, 33); // ~30fps
+    }
+
+    // ========================================================================
+    // UI Functions
+    // ========================================================================
+
+    function updateStatus(message, type) {
+      const display = document.getElementById('status-display');
+      display.innerHTML = `<div class="status ${type}">${message}</div>`;
+    }
+
+    function log(message, type = 'info') {
+      const logDiv = document.getElementById('osc-log');
+      const entry = document.createElement('div');
+      entry.className = `log-entry ${type}`;
+      entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+      logDiv.appendChild(entry);
+      logDiv.scrollTop = logDiv.scrollHeight;
+
+      // Limit log size
+      while (logDiv.children.length > 100) {
+        logDiv.removeChild(logDiv.firstChild);
+      }
+    }
+
+    function clearLog() {
+      document.getElementById('osc-log').innerHTML = '';
+      log('Log cleared', 'info');
+    }
+
+    // Initial status
+    updateStatus('Click Initialize to start', 'waiting');
+    log('=== OSC Machine + SuperSonic + Hydra ===', 'info');
+    log('Ready to initialize', 'info');
+  </script>
+</body>
+</html>

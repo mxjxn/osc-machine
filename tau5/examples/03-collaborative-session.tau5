@@ -1,0 +1,285 @@
+# Tau5 Example: Collaborative Audiovisual Session
+#
+# Demonstrates tau5's collaboration features with OSC Machine
+#
+# Setup for this example:
+#   1. Multiple tau5 instances (distributed collaboration)
+#   2. OSC Machine bridge running
+#   3. Multiple Hydra instances (one per visual artist)
+#   4. Optional Blender recording for archival
+#
+# Each musician can contribute to the same session while
+# visual artists independently interpret the OSC stream
+
+# ============================================================================
+# Musician 1: Bass & Drums
+# ============================================================================
+
+use_osc "localhost", 57121
+
+# Shared sync (tau5 handles this via Ableton Link or internal sync)
+use_bpm 120
+
+# Namespace OSC messages by player
+define :player_id do
+  "musician1"
+end
+
+live_loop :bass, sync: :bar do
+  use_synth :fm
+
+  notes = ring(:e2, :e2, :g2, :d2)
+  note = notes.tick
+
+  play note, release: 0.8, divisor: 1, depth: 2
+
+  # Send to visuals with player namespace
+  osc "/#{player_id}/bass/note", note
+  osc "/#{player_id}/bass/position", look % 4
+  osc "/#{player_id}/bass/energy", rrand(0.6, 1.0)
+
+  sleep 1
+end
+
+live_loop :kick, sync: :bar do
+  sample :bd_haus, amp: 1.2
+
+  osc "/#{player_id}/drums/kick", 1
+  osc "/#{player_id}/drums/kick/amp", 1.2
+
+  sleep 1
+end
+
+live_loop :hats, sync: :bar do
+  sample :drum_cymbal_closed, amp: 0.6
+
+  osc "/#{player_id}/drums/hat", 1
+
+  sleep 0.25
+end
+
+# ============================================================================
+# Musician 2: Melody & Atmosphere (in separate tau5 instance)
+# ============================================================================
+
+use_osc "localhost", 57121
+use_bpm 120  # Synced via tau5's collaboration
+
+define :player_id do
+  "musician2"
+end
+
+live_loop :melody, sync: :bar do
+  use_synth :blade
+
+  notes = scale(:e3, :minor_pentatonic)
+  note = notes.choose
+
+  play note, release: 0.5, amp: 0.8
+
+  osc "/#{player_id}/melody/note", note
+  osc "/#{player_id}/melody/octave", note / 12
+  osc "/#{player_id}/melody/brightness", rrand(0.5, 1.0)
+
+  sleep [0.25, 0.5, 0.25].choose
+end
+
+live_loop :pads, sync: :bar do
+  use_synth :hollow
+
+  chord_progression = ring(
+    chord(:e3, :minor),
+    chord(:g3, :major),
+    chord(:d3, :major),
+    chord(:a3, :minor)
+  )
+
+  current_chord = chord_progression.tick
+
+  play current_chord, release: 4, amp: 0.4
+
+  # Send chord info
+  osc "/#{player_id}/pads/chord", current_chord.length
+  osc "/#{player_id}/pads/root", current_chord[0]
+  osc "/#{player_id}/pads/warmth", 0.7
+
+  sleep 4
+end
+
+# ============================================================================
+# Visual Artist 1: Geometric Interpretation
+# ============================================================================
+
+# Hydra code (external instance):
+#
+# osc = new OSCMachine()
+# osc.connect()
+#
+# // Focus on bass and drums
+# let kickFlash = 0
+#
+# osc.on('/musician1/drums/kick', () => {
+#   kickFlash = 1.0
+# })
+#
+# setInterval(() => { kickFlash *= 0.85 }, 30)
+#
+# // Geometric shapes driven by bass
+# shape(() => 4 + Math.floor(osc.get('/musician1/bass/position', 0, 0)))
+#   .repeat(3, 3)
+#   .scale(() => 0.8 + osc.get('/musician1/bass/energy', 0, 0.8) * 0.4)
+#   .rotate(() => osc.get('/musician1/bass/note', 0, 40) / 40 * 6.28)
+#   .color(1, 0.3, 0.1)
+#   .blend(solid(1, 1, 1), () => kickFlash * 0.5)
+#   .out()
+
+# ============================================================================
+# Visual Artist 2: Atmospheric/Organic
+# ============================================================================
+
+# Hydra code (separate external instance):
+#
+# osc = new OSCMachine()
+# osc.connect()
+#
+# // Focus on melody and pads
+# noise(3)
+#   .color(
+#     () => osc.get('/musician2/melody/brightness', 0, 0.5),
+#     () => osc.get('/musician2/pads/warmth', 0, 0.5),
+#     () => osc.norm('/musician2/melody/note', 0, 48, 84)
+#   )
+#   .modulateScale(
+#     osc4(
+#       () => osc.get('/musician2/melody/octave', 0, 4) * 5,
+#       0.1
+#     ),
+#     () => osc.get('/musician2/pads/chord', 0, 3) * 0.1
+#   )
+#   .blend(
+#     voronoi(
+#       () => osc.get('/musician2/pads/chord', 0, 3),
+#       0.3
+#     ),
+#     0.4
+#   )
+#   .out()
+
+# ============================================================================
+# Visual Artist 3: Composite/Director
+# ============================================================================
+
+# Hydra code (combines all sources):
+#
+# osc = new OSCMachine()
+# osc.connect()
+#
+# // Monitor all musicians
+# let totalEnergy = 0
+#
+# osc.on('/musician1/bass/energy', (args) => {
+#   totalEnergy = (totalEnergy + args[0]) / 2
+# })
+#
+# osc.on('/musician2/melody/brightness', (args) => {
+#   totalEnergy = (totalEnergy + args[0]) / 2
+# })
+#
+# // Create composite that adapts to total energy
+# gradient(0)
+#   .modulateRotate(
+#     osc4(20, 0.1),
+#     () => totalEnergy
+#   )
+#   .modulateScale(
+#     noise(3),
+#     () => 1 - totalEnergy
+#   )
+#   .color(
+#     () => osc.get('/musician1/bass/note', 0, 40) / 80,
+#     () => osc.get('/musician2/melody/note', 0, 60) / 120,
+#     () => totalEnergy
+#   )
+#   .out()
+
+# ============================================================================
+# Recording Setup
+# ============================================================================
+
+# For archival/post-production:
+# 1. OSC Machine bridge automatically logs all OSC messages
+# 2. After the session, save to JSON
+# 3. Import to Blender
+# 4. Create high-quality rendered video
+#
+# The recording will contain contributions from ALL musicians,
+# allowing you to recreate or re-visualize the performance later
+
+# ============================================================================
+# Session Structure
+# ============================================================================
+
+# Conductor can signal structure changes (optional)
+define :broadcast_section do |section_name|
+  osc "/session/section", section_name
+  osc "/session/trigger", 1
+
+  puts "=== #{section_name.upcase} ==="
+end
+
+live_loop :structure, sync: :bar do
+  broadcast_section :intro
+  sleep 16
+
+  broadcast_section :buildup
+  sleep 16
+
+  broadcast_section :drop
+  sleep 32
+
+  broadcast_section :breakdown
+  sleep 16
+
+  broadcast_section :outro
+  sleep 16
+
+  stop
+end
+
+# Visual artists can respond to structure:
+#
+# osc.on('/session/section', (args) => {
+#   const section = args[0]
+#   console.log('Section:', section)
+#
+#   // Change visual mode based on section
+#   // Each artist interprets differently!
+# })
+
+# ============================================================================
+# Collaboration Notes
+# ============================================================================
+
+# Tau5's three collaboration modes:
+#
+# 1. Co-located (same space):
+#    - Use Ableton Link for sync
+#    - All send to same OSC Machine bridge
+#    - Multiple displays for different visual interpretations
+#
+# 2. Distributed (worldwide):
+#    - Tau5 handles network sync
+#    - Each location has OSC Machine bridge
+#    - Visual artists can be anywhere
+#
+# 3. Asynchronous:
+#    - Version control for code
+#    - OSC recordings for visual references
+#    - Collaborative post-production in Blender
+
+# Benefits of OSC Machine in collaboration:
+# - Each visual artist has independent interpretation
+# - No single point of failure (distributed)
+# - Archival of performances
+# - Post-production possibilities
+# - AI agents can participate as "visual players"

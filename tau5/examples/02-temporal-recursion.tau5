@@ -1,0 +1,179 @@
+# Tau5 Example: Temporal Recursion with Visual Fractals
+#
+# Demonstrates temporal recursion (tau5's superpower) with recursive visuals
+#
+# Temporal recursion allows functions to call themselves with delays,
+# creating evolving musical and visual patterns
+#
+# Note: Syntax is conceptual based on Sonic Pi patterns
+
+use_osc "localhost", 57121
+
+# Recursive melody generator
+define :recursive_melody do |depth, note, time|
+  return if depth <= 0
+
+  # Play current note
+  play note, release: time * 0.8, amp: depth / 4.0
+
+  # Send recursion state to visuals
+  osc "/recursion/depth", depth
+  osc "/recursion/note", note
+  osc "/recursion/time", time
+
+  # Calculate next iteration
+  wait time
+
+  # Branch into two recursive calls (binary tree)
+  in_thread do
+    recursive_melody(depth - 1, note + 3, time * 0.75)
+  end
+
+  in_thread do
+    recursive_melody(depth - 1, note + 7, time * 0.75)
+  end
+end
+
+# Infinite recursion with visual feedback
+define :infinite_loop do |note, direction|
+  play note, release: 0.3
+
+  osc "/infinite/note", note
+  osc "/infinite/direction", direction
+
+  sleep 0.125
+
+  # Change direction at boundaries
+  new_note = note + direction
+  new_direction = direction
+
+  if new_note > 84
+    new_direction = -2
+  elsif new_note < 48
+    new_direction = 2
+  end
+
+  infinite_loop(new_note, new_direction)
+end
+
+# Fractal rhythm generator
+define :fractal_rhythm do |subdivision, level|
+  return if level <= 0
+
+  osc "/fractal/level", level
+  osc "/fractal/subdivision", subdivision
+
+  subdivision.times do |i|
+    osc "/fractal/beat", i
+
+    if i % 2 == 0
+      sample :bd_haus, amp: level / 3.0
+    else
+      sample :sn_dub, amp: (level - 1) / 3.0
+    end
+
+    sleep 1.0 / subdivision
+
+    # Recursive subdivision
+    if rand < 0.3 && level > 1
+      in_thread do
+        fractal_rhythm(subdivision * 2, level - 1)
+      end
+    end
+  end
+end
+
+# Main composition
+live_loop :main do
+  section :intro
+
+  # Start recursive melody
+  in_thread do
+    recursive_melody(4, 60, 1.0)
+  end
+
+  sleep 8
+
+  section :development
+
+  # Start infinite loops (multiple voices)
+  in_thread do
+    infinite_loop(60, 2)
+  end
+
+  in_thread do
+    infinite_loop(48, 3)
+  end
+
+  sleep 16
+
+  section :climax
+
+  # Fractal rhythms
+  in_thread do
+    fractal_rhythm(4, 3)
+  end
+
+  sleep 8
+
+  # Stop all threads
+  stop
+end
+
+# Corresponding Hydra code:
+#
+# osc = new OSCMachine()
+# osc.connect()
+#
+# // Recursive visual structure
+# src(o0)
+#   .scale(() => 1 + osc.get('/recursion/depth', 0, 0) * 0.03)
+#   .rotate(() => osc.get('/recursion/note', 0, 60) / 60 * 6.28)
+#   .modulateScale(
+#     osc4(() => osc.get('/recursion/depth', 0, 1) * 10, 0.1),
+#     () => osc.get('/recursion/time', 0, 1) * 0.5
+#   )
+#   .blend(
+#     shape(() => osc.get('/recursion/depth', 0, 4)),
+#     0.3
+#   )
+#   .out()
+#
+# // Infinite loop spiral
+# src(o1)
+#   .rotate(() => osc.get('/infinite/note', 0, 60) / 84 * 6.28)
+#   .modulateRotate(
+#     osc4(10, 0.1),
+#     () => osc.get('/infinite/direction', 0, 1) * 0.5
+#   )
+#   .out(o1)
+#
+# // Fractal grid
+# shape(4)
+#   .repeat(
+#     () => Math.pow(2, osc.get('/fractal/level', 0, 1)),
+#     () => Math.pow(2, osc.get('/fractal/level', 0, 1))
+#   )
+#   .scale(() => 1 + osc.get('/fractal/subdivision', 0, 4) * 0.02)
+#   .out(o2)
+#
+# // Composite
+# src(o0).blend(src(o1), 0.5).blend(src(o2), 0.3).out()
+
+# Notes on Temporal Recursion:
+#
+# Temporal recursion is when a function calls itself with a time delay,
+# creating evolving patterns over time. This is different from normal
+# recursion which happens instantly.
+#
+# Key concepts:
+# 1. Self-similarity at different time scales
+# 2. Emergent complexity from simple rules
+# 3. Natural musical phrasing
+# 4. Visual fractals that evolve with the music
+#
+# Perfect for:
+# - Generative music
+# - Live coding performances
+# - Algorithmic composition
+# - Audiovisual installations

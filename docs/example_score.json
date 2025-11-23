@@ -1,0 +1,182 @@
+{
+  "metadata": {
+    "version": "1.0",
+    "created": "2024-11-22T14:30:00",
+    "duration": 4.0,
+    "messageCount": 64,
+    "targetHost": "127.0.0.1",
+    "targetPort": 57120
+  },
+  "messages": [
+    {
+      "timestamp": 0.0,
+      "path": "/position",
+      "args": [0.0, 0.0, 0.0]
+    },
+    {
+      "timestamp": 0.0,
+      "path": "/color",
+      "args": [1.0, 0.0, 0.0]
+    },
+    {
+      "timestamp": 0.25,
+      "path": "/position",
+      "args": [0.5, 0.3, 0.2]
+    },
+    {
+      "timestamp": 0.25,
+      "path": "/color",
+      "args": [0.9, 0.1, 0.0]
+    },
+    {
+      "timestamp": 0.5,
+      "path": "/position",
+      "args": [1.0, 0.6, 0.4]
+    },
+    {
+      "timestamp": 0.5,
+      "path": "/color",
+      "args": [0.8, 0.2, 0.0]
+    },
+    {
+      "timestamp": 0.75,
+      "path": "/position",
+      "args": [1.5, 1.0, 0.8]
+    },
+    {
+      "timestamp": 0.75,
+      "path": "/color",
+      "args": [0.7, 0.3, 0.0]
+    },
+    {
+      "timestamp": 1.0,
+      "path": "/position",
+      "args": [2.0, 1.5, 1.2]
+    },
+    {
+      "timestamp": 1.0,
+      "path": "/color",
+      "args": [0.6, 0.4, 0.0]
+    },
+    {
+      "timestamp": 1.25,
+      "path": "/position",
+      "args": [1.5, 2.0, 1.5]
+    },
+    {
+      "timestamp": 1.25,
+      "path": "/color",
+      "args": [0.5, 0.5, 0.0]
+    },
+    {
+      "timestamp": 1.5,
+      "path": "/position",
+      "args": [1.0, 2.3, 1.8]
+    },
+    {
+      "timestamp": 1.5,
+      "path": "/color",
+      "args": [0.4, 0.6, 0.0]
+    },
+    {
+      "timestamp": 1.75,
+      "path": "/position",
+      "args": [0.5, 2.5, 2.0]
+    },
+    {
+      "timestamp": 1.75,
+      "path": "/color",
+      "args": [0.3, 0.7, 0.0]
+    },
+    {
+      "timestamp": 2.0,
+      "path": "/position",
+      "args": [0.0, 2.5, 2.0]
+    },
+    {
+      "timestamp": 2.0,
+      "path": "/color",
+      "args": [0.2, 0.8, 0.0]
+    },
+    {
+      "timestamp": 2.25,
+      "path": "/position",
+      "args": [-0.5, 2.3, 1.8]
+    },
+    {
+      "timestamp": 2.25,
+      "path": "/color",
+      "args": [0.1, 0.9, 0.0]
+    },
+    {
+      "timestamp": 2.5,
+      "path": "/position",
+      "args": [-1.0, 2.0, 1.5]
+    },
+    {
+      "timestamp": 2.5,
+      "path": "/color",
+      "args": [0.0, 1.0, 0.0]
+    },
+    {
+      "timestamp": 2.75,
+      "path": "/position",
+      "args": [-1.5, 1.5, 1.2]
+    },
+    {
+      "timestamp": 2.75,
+      "path": "/color",
+      "args": [0.0, 0.9, 0.1]
+    },
+    {
+      "timestamp": 3.0,
+      "path": "/position",
+      "args": [-2.0, 1.0, 0.8]
+    },
+    {
+      "timestamp": 3.0,
+      "path": "/color",
+      "args": [0.0, 0.8, 0.2]
+    },
+    {
+      "timestamp": 3.25,
+      "path": "/position",
+      "args": [-1.5, 0.5, 0.4]
+    },
+    {
+      "timestamp": 3.25,
+      "path": "/color",
+      "args": [0.0, 0.7, 0.3]
+    },
+    {
+      "timestamp": 3.5,
+      "path": "/position",
+      "args": [-1.0, 0.2, 0.2]
+    },
+    {
+      "timestamp": 3.5,
+      "path": "/color",
+      "args": [0.0, 0.6, 0.4]
+    },
+    {
+      "timestamp": 3.75,
+      "path": "/position",
+      "args": [-0.5, 0.05, 0.05]
+    },
+    {
+      "timestamp": 3.75,
+      "path": "/color",
+      "args": [0.0, 0.5, 0.5]
+    },
+    {
+      "timestamp": 4.0,
+      "path": "/position",
+      "args": [0.0, 0.0, 0.0]
+    },
+    {
+      "timestamp": 4.0,
+      "path": "/color",
+      "args": [0.0, 0.4, 0.6]
+    }
+  ]
+}
